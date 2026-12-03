@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>消えるメトロノーム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f4f2;
+    --surface:#ffffff;
+    --surface2:#ececea;
+    --ink:#14171a;
+    --ink2:#5c6167;
+    --ink3:#9aa0a6;
+    --line:#dcdedd;
+    --line-strong:#14171a;
+    --accent:#007bbb;
+    --accent-deep:#005f8f;
+    --accent-soft:#e3f1f8;
+    --accent-ink:#fff;
+    --muted-dot:#d5d7d6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1012;
+      --surface:#17191c;
+      --surface2:#22252a;
+      --ink:#f0f1f2;
+      --ink2:#a3a8ad;
+      --ink3:#666c72;
+      --line:#2b2f34;
+      --line-strong:#f0f1f2;
+      --accent:#38a9dd;
+      --accent-deep:#7cc6ec;
+      --accent-soft:#122c3b;
+      --accent-ink:#06222f;
+      --muted-dot:#2e3237;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans JP",system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.65;
+    -webkit-tap-highlight-color:transparent;
+    font-feature-settings:"tnum" 1;
+  }
+  button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+  .wrap{max-width:920px;margin:0 auto;padding:18px 16px 56px}
+  @media(min-width:720px){.wrap{padding:30px 28px 64px}}
+
+  .topline{display:flex;justify-content:flex-end;align-items:center;padding-bottom:12px;border-bottom:2px solid var(--line-strong);margin-bottom:24px}
+  .badge{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--ink2);white-space:nowrap;display:flex;align-items:center;gap:7px}
+  .badge i{display:inline-block;width:8px;height:8px;background:var(--ink3);flex:none}
+  .badge.live{color:var(--accent)}
+  .badge.live i{background:var(--accent);animation:blink 1s steps(2,start) infinite}
+  @keyframes blink{50%{opacity:.2}}
+  @media (prefers-reduced-motion: reduce){.badge.live i{animation:none}}
+
+  h1{font-size:clamp(34px,7vw,56px);line-height:1.08;font-weight:900;letter-spacing:-.03em;margin:0 0 8px}
+  h1 span{color:var(--accent);box-shadow:inset 0 -0.18em 0 var(--accent-soft)}
+  .lead{margin:0 0 26px;color:var(--ink2);font-size:14.5px}
+
+  .panel{background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;overflow:hidden}
+  .stage{display:grid;gap:8px;padding:28px 22px 10px}
+  @media(min-width:760px){
+    .stage{grid-template-columns:1fr 190px;gap:28px;padding:36px 36px 12px;align-items:start}
+    .stage-side{padding-top:6px}
+  }
+
+  .orb-wrap{display:flex;justify-content:center}
+  .orb{
+    width:132px;height:132px;border-radius:50%;
+    border:1px solid var(--line-strong);
+    background:var(--surface);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:transform .06s ease, background .06s ease, border-color .06s ease;
+  }
+  @media(min-width:760px){.orb{width:168px;height:168px}}
+  .orb .beat-num{font-family:"IBM Plex Mono",monospace;font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  @media(min-width:760px){.orb .beat-num{font-size:64px}}
+  .orb .beat-label{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;color:var(--ink2);font-weight:600;margin-top:7px}
+  .orb.hit{background:var(--ink);border-color:var(--ink);color:var(--bg);transform:scale(1.045)}
+  .orb.hit .beat-label{color:var(--bg);opacity:.75}
+  .orb.hit.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+  .orb.hit.accent .beat-label{color:#fff;opacity:.85}
+  @media (prefers-color-scheme: dark){.orb.hit.accent{color:#06222f}.orb.hit.accent .beat-label{color:#06222f}}
+  .orb.ghost{background:transparent;border-style:dashed;border-color:var(--ink3);transform:scale(.95)}
+  .orb.ghost .beat-num{color:var(--ink3)}
+  @media (prefers-reduced-motion: reduce){.orb{transition:none}.orb.hit{transform:none}.orb.ghost{transform:none}}
+
+  .bar-dots{display:flex;justify-content:center;gap:9px;margin:18px 0 4px;min-height:12px}
+  .bar-dots span{width:11px;height:11px;border-radius:2px;background:var(--muted-dot);transition:background .08s, transform .08s}
+  .bar-dots span.on{background:var(--ink);transform:scale(1.3)}
+  .bar-dots span.on.accent{background:var(--accent)}
+  .bar-dots span.on.ghost{background:transparent;border:1.5px dashed var(--ink3);transform:scale(1)}
+
+  .status-line{min-height:24px;font-size:13px;color:var(--ink2);font-weight:500;margin:0 0 4px}
+  .status-line b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:700}
+
+  .bpm-row{display:flex;align-items:center;gap:6px;margin-top:2px}
+  .step-btn{
+    width:46px;height:46px;flex:none;border-radius:3px;border:1px solid var(--line);background:var(--surface);
+    font-size:22px;font-weight:700;color:var(--ink);cursor:pointer;display:grid;place-items:center;line-height:1;
+    transition:background .12s, border-color .12s;
+  }
+  .step-btn:active{transform:scale(.93);background:var(--surface2)}
+  .bpm-display{display:flex;align-items:baseline;gap:10px}
+  .bpm-display input{
+    width:2.15em;text-align:left;font-family:"IBM Plex Mono",monospace;font-size:clamp(64px,14vw,92px);font-weight:700;
+    font-variant-numeric:tabular-nums;letter-spacing:-.04em;
+    border:none;background:transparent;color:var(--ink);padding:0;line-height:1;
+  }
+  .bpm-display input:focus{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+  .bpm-unit{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.18em;color:var(--accent)}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line-strong);opacity:.85}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--surface);margin-top:-10px;border:2px solid var(--line-strong);transition:background .12s}
+  input[type=range]::-moz-range-track{height:2px;background:var(--line-strong)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--surface);border:2px solid var(--line-strong)}
+  input[type=range].accent-range::-webkit-slider-runnable-track{background:var(--accent)}
+  input[type=range].accent-range::-moz-range-track{background:var(--accent)}
+  input[type=range].accent-range::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range].accent-range::-moz-range-thumb{border-color:var(--accent)}
+
+  .slider-block{padding:2px 22px 0}
+  @media(min-width:760px){.slider-block{padding:2px 36px 0}}
+  .slider-labels{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink3);margin-top:-6px}
+
+  .transport{display:flex;gap:10px;padding:18px 22px 22px;flex-wrap:wrap}
+  @media(min-width:760px){.transport{padding:20px 36px 24px}}
+  .play-btn{
+    flex:1 1 220px;border:none;border-radius:4px;background:var(--accent);color:var(--accent-ink);
+    font-family:inherit;font-size:19px;font-weight:900;letter-spacing:.06em;padding:16px 20px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:10px;min-height:62px;
+    transition:background .12s;
+  }
+  .play-btn:active{transform:scale(.985)}
+  .play-btn.playing{background:var(--ink);color:var(--bg)}
+  .tap-btn{
+    flex:0 1 168px;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface);color:var(--ink);
+    font-family:inherit;font-size:14px;font-weight:700;padding:12px 16px;cursor:pointer;min-height:62px;
+    transition:background .12s;
+  }
+  .tap-btn:active{background:var(--accent-soft)}
+
+  /* main controls: drop + volume, inside the panel */
+  .main-controls{border-top:1px solid var(--line);padding:20px 22px 6px}
+  @media(min-width:760px){.main-controls{padding:22px 36px 8px}}
+  .mc-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .mc-head h2{font-size:15px;margin:0;font-weight:900}
+  .big-value{font-family:"IBM Plex Mono",monospace;font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+  .big-value small{font-size:13px;color:var(--ink2);font-family:"Noto Sans JP",sans-serif;font-weight:500;margin-left:4px}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;
+    padding:8px 15px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:40px;
+    transition:background .12s, border-color .12s, color .12s;
+  }
+  .chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+  @media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{color:#06222f}}
+  .chip:active{transform:scale(.96)}
+  .levels{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .levels .lv-label{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--ink2);margin-right:2px}
+  .level{
+    border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:3px;
+    padding:8px 16px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:40px;
+    transition:background .12s, border-color .12s, color .12s;
+  }
+  .level:active{transform:scale(.96)}
+  .vol-row{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+  .vol-row .field-label{margin-top:0}
+
+  .tape-wrap{border-top:1px solid var(--line);padding:18px 22px 22px}
+  @media(min-width:760px){.tape-wrap{padding:18px 36px 24px}}
+  .tape-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .tape-head h2{font-size:12px;margin:0;letter-spacing:.14em;font-weight:700}
+  .tape-stats{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .tape{display:flex;gap:4px;margin-top:14px;flex-wrap:wrap;min-height:24px;align-items:flex-end}
+  .tape span{width:13px;height:24px;border-radius:1px;background:var(--muted-dot)}
+  .tape span.sounded{background:var(--ink)}
+  .tape span.sounded.accent{background:var(--accent);height:24px}
+  .tape span.missed{background:transparent;border:1.5px dashed var(--ink3);height:16px}
+
+  /* details: one slim fold */
+  details.advanced{margin-top:22px;border-top:2px solid var(--line-strong);border-bottom:1px solid var(--line)}
+  details.advanced summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 4px;min-height:44px;font-size:15px;font-weight:900;
+    transition:background .12s;
+  }
+  details.advanced summary::-webkit-details-marker{display:none}
+  details.advanced summary::after{content:"+";font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--accent);font-size:20px;line-height:1}
+  details.advanced[open ] summary::after{content:"−"}
+  .advanced-body{padding:4px 2px 24px}
+  @media(min-width:760px){
+    .advanced-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 40px;align-items:start}
+  }
+  .seg{display:flex;background:var(--surface2);border-radius:3px;padding:3px;gap:3px;flex-wrap:wrap}
+  .seg button{
+    flex:1;border:none;background:transparent;color:var(--ink2);font-family:inherit;font-weight:700;font-size:14px;
+    border-radius:2px;padding:10px 6px;cursor:pointer;min-height:44px;white-space:nowrap;
+    transition:background .12s, color .12s;
+  }
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
+  .field-label{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--ink2);margin:18px 0 8px}
+  .field-label:first-of-type{margin-top:2px}
+
+  .switch-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 6px;border-top:1px dashed var(--line);border-radius:2px;transition:background .12s}
+  .switch-row:first-of-type{border-top:none}
+  .switch-row .txt b{font-size:14px}
+  .switch{position:relative;flex:none;display:flex;align-items:center;min-height:44px}
+  .switch input{-webkit-appearance:none;appearance:none;width:50px;height:28px;border-radius:99px;background:var(--muted-dot);margin:0;cursor:pointer;position:relative;flex:none;transition:background .15s;outline-offset:2px}
+  .switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+  .switch input:checked{background:var(--accent)}
+  .switch input:checked::after{transform:translateX(22px)}
+  .switch input:focus-visible{outline:2px solid var(--accent)}
+  .switch .track{display:none}
+  select{
+    width:100%;font-family:inherit;font-size:15px;font-weight:500;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line-strong);border-radius:3px;padding:10px 12px;cursor:pointer;
+    transition:background .12s;
+  }
+
+  @media (hover:hover) and (pointer:fine){
+    .step-btn:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+    .play-btn:hover{background:var(--accent-deep)}
+    .play-btn.playing:hover{background:#000}
+    @media (prefers-color-scheme: dark){.play-btn.playing:hover{background:#fff}}
+    .tap-btn:hover{background:var(--accent-soft);border-color:var(--accent)}
+    .chip:hover{border-color:var(--accent);color:var(--accent)}
+    .chip[aria-pressed="true"]:hover{color:#fff;background:var(--accent-deep)}
+    @media (prefers-color-scheme: dark){.chip[aria-pressed="true"]:hover{color:#06222f}}
+    .level:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+    .seg button:hover{color:var(--ink);background:var(--surface)}
+    .switch-row:hover{background:var(--accent-soft)}
+    select:hover{background:var(--accent-soft)}
+    details.advanced summary:hover{background:var(--accent-soft)}
+    input[type=range]::-webkit-slider-thumb:hover{background:var(--accent-soft)}
+    .bpm-display input:hover{color:var(--accent)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topline">
+    <span class="badge" id="liveBadge"><i></i><span id="liveBadgeText">STOPPED</span></span>
+  </div>
+
+  <h1>消える<span>メトロノーム</span></h1>
+  <p class="lead">設定した確率で音が鳴らなくなる、テンポキープ練習用メトロノーム。</p>
+
+  <section class="panel" aria-label="メトロノーム">
+    <div class="stage">
+      <div class="stage-main">
+        <p class="status-line" id="statusLine">再生ボタンを押すと始まります</p>
+        <div class="bpm-row">
+          <button class="step-btn" id="bpmMinus" aria-label="テンポを1下げる">−</button>
+          <div class="bpm-display">
+            <input type="number" id="bpmInput" value="100" min="30" max="240" inputmode="numeric" aria-label="テンポ BPM" />
+            <span class="bpm-unit">BPM</span>
+          </div>
+          <button class="step-btn" id="bpmPlus" aria-label="テンポを1上げる">＋</button>
+        </div>
+      </div>
+      <div class="stage-side">
+        <div class="orb-wrap">
+          <div class="orb" id="orb" aria-hidden="true">
+            <div class="beat-num" id="orbNum">–</div>
+            <div class="beat-label" id="orbLabel">READY</div>
+          </div>
+        </div>
+        <div class="bar-dots" id="barDots" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="slider-block">
+      <input type="range" id="bpmSlider" min="30" max="240" value="100" step="1" aria-label="テンポ スライダー" />
+      <div class="slider-labels"><span>30</span><span>120</span><span>240</span></div>
+    </div>
+
+    <div class="transport">
+      <button class="play-btn" id="playBtn" aria-pressed="false">
+        <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.8v16.4c0 .9 1 1.5 1.8 1L20 13a1.2 1.2 0 0 0 0-2L7.8 2.9C7 2.4 6 2.9 6 3.8z"/></svg>
+        <span id="playLabel">再生</span>
+      </button>
+      <button class="tap-btn" id="tapBtn">タップで<br>テンポ合わせ</button>
+    </div>
+
+    <div class="main-controls">
+      <div class="mc-head">
+        <h2>消える確率</h2>
+        <div class="big-value"><span id="dropValue">25</span><small>%</small></div>
+      </div>
+      <input type="range" class="accent-range" id="dropSlider" min="0" max="80" step="5" value="25" aria-label="消える確率" />
+      <div class="slider-labels"><span>0%</span><span>80%</span></div>
+      <div class="presets" id="dropPresets">
+        <button class="chip" data-drop="0">0%</button>
+        <button class="chip" data-drop="10">10%</button>
+        <button class="chip" data-drop="25" aria-pressed="true">25%</button>
+        <button class="chip" data-drop="40">40%</button>
+        <button class="chip" data-drop="60">60%</button>
+      </div>
+      <div class="levels">
+        <span class="lv-label">練習セット</span>
+        <button class="level" data-level="10">入門</button>
+        <button class="level" data-level="25">標準</button>
+        <button class="level" data-level="50">鬼</button>
+      </div>
+      <div class="vol-row">
+        <p class="field-label">音量 <span id="volValue" style="color:var(--ink)">80%</span></p>
+        <input type="range" id="volSlider" min="0" max="100" value="80" step="5" aria-label="音量" />
+      </div>
+    </div>
+
+    <div class="tape-wrap">
+      <div class="tape-head">
+        <h2>直近の拍</h2>
+        <span class="tape-stats" id="tapeStats">鳴った拍 0 · 消えた拍 0</span>
+      </div>
+      <div class="tape" id="tape" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <details class="advanced">
+    <summary>詳細設定</summary>
+    <div class="advanced-body">
+      <div class="advanced-grid">
+        <div>
+          <p class="field-label">拍子</p>
+          <div class="seg" id="beatsSeg" role="group" aria-label="拍子">
+            <button data-beats="2">2拍子</button>
+            <button data-beats="3">3拍子</button>
+            <button data-beats="4" aria-pressed="true">4拍子</button>
+            <button data-beats="6">6拍子</button>
+          </div>
+          <div style="margin-top:14px">
+            <div class="switch-row">
+              <div class="txt"><b>小節の頭をアクセント</b></div>
+              <label class="switch"><input type="checkbox" id="accentToggle" checked><span class="track"></span></label>
+            </div>
+            <div class="switch-row">
+              <div class="txt"><b>1拍目は必ず鳴らす</b></div>
+              <label class="switch"><input type="checkbox" id="protectToggle" checked><span class="track"></span></label>
+            </div>
+            <div class="switch-row">
+              <div class="txt"><b>消えた拍も薄く光らせる</b></div>
+              <label class="switch"><input type="checkbox" id="ghostToggle" checked><span class="track"></span></label>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p class="field-label">最大連続ミュート</p>
+          <div class="seg" id="streakSeg" role="group" aria-label="最大連続ミュート">
+            <button data-streak="1">1拍まで</button>
+            <button data-streak="2" aria-pressed="true">2拍まで</button>
+            <button data-streak="3">3拍まで</button>
+            <button data-streak="99">制限なし</button>
+          </div>
+          <p class="field-label">カウントイン</p>
+          <div class="seg" id="countSeg" role="group" aria-label="カウントイン">
+            <button data-count="0" aria-pressed="true">なし</button>
+            <button data-count="1">1小節</button>
+            <button data-count="2">2小節</button>
+          </div>
+          <p class="field-label">音色</p>
+          <select id="soundSelect" aria-label="音色">
+            <option value="click" selected>クリック</option>
+            <option value="wood">ウッドブロック</option>
+            <option value="beep">ビープ</option>
+            <option value="hat">ハイハット風</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = {
+    bpm: 100,
+    drop: 25,
+    beatsPerBar: 4,
+    accent: true,
+    protectFirst: true,
+    ghost: true,
+    maxStreak: 2,
+    countInBars: 0,
+    sound: "click",
+    volume: 0.8
+  };
+
+  var audioCtx = null;
+  var isPlaying = false;
+  var timerID = null;
+  var nextNoteTime = 0;
+  var beatInBar = 0;
+  var barCount = 0;
+  var totalBeats = 0;
+  var soundedCount = 0;
+  var missedCount = 0;
+  var muteStreak = 0;
+  var countInRemaining = 0;
+  var drawQueue = [];
+  var rafID = null;
+
+  var orb = $("orb"), orbNum = $("orbNum"), orbLabel = $("orbLabel");
+  var barDots = $("barDots"), statusLine = $("statusLine");
+  var playBtn = $("playBtn"), playLabel = $("playLabel"), playIcon = $("playIcon");
+  var liveBadge = $("liveBadge"), liveBadgeText = $("liveBadgeText");
+  var tape = $("tape"), tapeStats = $("tapeStats");
+
+  var ICON_PLAY = "M6 3.8v16.4c0 .9 1 1.5 1.8 1L20 13a1.2 1.2 0 0 0 0-2L7.8 2.9C7 2.4 6 2.9 6 3.8z";
+  var ICON_STOP = "M5 5h14v14H5z";
+
+  function renderBarDots(){
+    barDots.innerHTML = "";
+    for (var i = 0; i < state.beatsPerBar; i++){
+      var s = document.createElement("span");
+      if (i === 0) s.dataset.accent = "1";
+      barDots.appendChild(s);
+    }
+  }
+
+  function setBpm(v, fromSlider){
+    v = Math.round(Math.max(30, Math.min(240, v || 100)));
+    state.bpm = v;
+    $("bpmInput").value = v;
+    if (!fromSlider) $("bpmSlider").value = v;
+  }
+
+  function setDrop(v){
+    v = Math.max(0, Math.min(80, v));
+    state.drop = v;
+    $("dropValue").textContent = v;
+    $("dropSlider").value = v;
+    var chips = $("dropPresets").querySelectorAll(".chip");
+    chips.forEach(function(c){
+      c.setAttribute("aria-pressed", String(parseInt(c.dataset.drop,10) === v));
+    });
+  }
+
+  function ensureAudio(){
+    if (!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playClick(time, accent, kind){
+    var ctx = audioCtx;
+    var vol = state.volume;
+    if (vol <= 0) return;
+    if (kind === "hat"){
+      var dur = 0.05;
+      var bufferSize = Math.floor(ctx.sampleRate * dur);
+      var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < bufferSize; i++) data[i] = (Math.random()*2-1) * (1 - i/bufferSize);
+      var src = ctx.createBufferSource(); src.buffer = buffer;
+      var hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 7000;
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(accent ? vol : vol*0.7, time);
+      g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+      src.connect(hp); hp.connect(g); g.connect(ctx.destination);
+      src.start(time); src.stop(time + dur);
+      return;
+    }
+    var osc = ctx.createOscillator();
+    var g2 = ctx.createGain();
+    var freq, dur2, type = "sine";
+    if (kind === "wood"){
+      freq = accent ? 1180 : 840; dur2 = 0.07; type = "triangle";
+    } else if (kind === "beep"){
+      freq = accent ? 1568 : 1046; dur2 = 0.06; type = "square";
+    } else {
+      freq = accent ? 2000 : 1400; dur2 = 0.045; type = "sine";
+    }
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, time);
+    if (kind === "click") osc.frequency.exponentialRampToValueAtTime(freq*0.55, time + dur2);
+    var peak = kind === "beep" ? vol*0.35 : vol;
+    g2.gain.setValueAtTime(peak, time);
+    g2.gain.exponentialRampToValueAtTime(0.001, time + dur2);
+    osc.connect(g2); g2.connect(ctx.destination);
+    osc.start(time); osc.stop(time + dur2 + 0.02);
+  }
+
+  function decideMuted(isFirst, inCountIn){
+    if (inCountIn) return false;
+    if (state.drop <= 0) return false;
+    if (isFirst && state.protectFirst) return false;
+    if (muteStreak >= state.maxStreak) return false;
+    return (Math.random() * 100) < state.drop;
+  }
+
+  function scheduleBeat(){
+    var isFirst = beatInBar === 0;
+    var inCountIn = countInRemaining > 0;
+    var muted = decideMuted(isFirst, inCountIn);
+    var accent = state.accent && isFirst;
+    if (muted) muteStreak++; else muteStreak = 0;
+    if (!inCountIn){
+      totalBeats++;
+      if (muted) missedCount++; else soundedCount++;
+    }
+    if (!muted) playClick(nextNoteTime, accent, state.sound);
+    drawQueue.push({
+      time: nextNoteTime,
+      beat: beatInBar,
+      bar: barCount,
+      muted: muted,
+      accent: accent,
+      countIn: inCountIn
+    });
+    var secondsPerBeat = 60 / state.bpm;
+    nextNoteTime += secondsPerBeat;
+    beatInBar++;
+    if (beatInBar >= state.beatsPerBar){
+      beatInBar = 0;
+      barCount++;
+      if (countInRemaining > 0) countInRemaining -= state.beatsPerBar;
+    }
+  }
+
+  function scheduler(){
+    while (nextNoteTime < audioCtx.currentTime + 0.12){
+      scheduleBeat();
+    }
+  }
+
+  function drawLoop(){
+    if (!isPlaying) return;
+    var now = audioCtx.currentTime;
+    while (drawQueue.length && drawQueue[0].time <= now + 0.001){
+      var ev = drawQueue.shift();
+      showBeat(ev);
+    }
+    rafID = requestAnimationFrame(drawLoop);
+  }
+
+  function showBeat(ev){
+    orb.classList.remove("hit","accent","ghost");
+    void orb.offsetWidth;
+    orbNum.textContent = ev.beat + 1;
+    if (ev.countIn){
+      orb.classList.add("hit");
+      if (ev.accent) orb.classList.add("accent");
+      orbLabel.textContent = "COUNT IN";
+      statusLine.innerHTML = "カウントイン中 <b>" + (ev.bar + 1) + "小節目</b>";
+    } else if (ev.muted){
+      if (state.ghost) orb.classList.add("ghost");
+      orbLabel.textContent = "消えた拍";
+      statusLine.innerHTML = "<b>" + (ev.bar + 1) + "小節目</b> · " + (ev.beat + 1) + "拍目が消えました";
+    } else {
+      orb.classList.add("hit");
+      if (ev.accent) orb.classList.add("accent");
+      orbLabel.textContent = ev.accent ? "ACCENT" : "BEAT";
+      statusLine.innerHTML = "<b>" + (ev.bar + 1) + "小節目</b> · " + (ev.beat + 1) + " / " + state.beatsPerBar + "拍";
+    }
+    var dots = barDots.children;
+    for (var i = 0; i < dots.length; i++){
+      dots[i].className = "";
+      if (i === ev.beat){
+        dots[i].classList.add("on");
+        if (ev.accent) dots[i].classList.add("accent");
+        if (ev.muted) dots[i].classList.add("ghost");
+      }
+    }
+    if (!ev.countIn){
+      var cell = document.createElement("span");
+      cell.className = ev.muted ? "missed" : ("sounded" + (ev.accent ? " accent" : ""));
+      tape.appendChild(cell);
+      while (tape.children.length > 48) tape.removeChild(tape.firstChild);
+      tapeStats.textContent = "鳴った拍 " + soundedCount + " · 消えた拍 " + missedCount +
+        (totalBeats ? "（実績 " + Math.round(missedCount/totalBeats*100) + "%）" : "");
+    }
+  }
+
+  function start(){
+    ensureAudio();
+    isPlaying = true;
+    beatInBar = 0; barCount = 0;
+    totalBeats = 0; soundedCount = 0; missedCount = 0; muteStreak = 0;
+    countInRemaining = state.countInBars * state.beatsPerBar;
+    drawQueue = [];
+    tape.innerHTML = "";
+    tapeStats.textContent = "鳴った拍 0 · 消えた拍 0";
+    nextNoteTime = audioCtx.currentTime + 0.06;
+    timerID = setInterval(scheduler, 25);
+    scheduler();
+    rafID = requestAnimationFrame(drawLoop);
+    playBtn.classList.add("playing");
+    playBtn.setAttribute("aria-pressed","true");
+    playLabel.textContent = "停止";
+    playIcon.innerHTML = '<path d="' + ICON_STOP + '"/>';
+    liveBadge.classList.add("live");
+    liveBadgeText.textContent = "PLAYING";
+    statusLine.textContent = state.countInBars > 0 ? "カウントイン中" : "再生中";
+  }
+
+  function stop(){
+    isPlaying = false;
+    if (timerID) clearInterval(timerID);
+    if (rafID) cancelAnimationFrame(rafID);
+    timerID = null;
+    orb.classList.remove("hit","accent","ghost");
+    orbNum.textContent = "–";
+    orbLabel.textContent = "READY";
+    var dots = barDots.children;
+    for (var i = 0; i < dots.length; i++) dots[i].className = "";
+    playBtn.classList.remove("playing");
+    playBtn.setAttribute("aria-pressed","false");
+    playLabel.textContent = "再生";
+    playIcon.innerHTML = '<path d="' + ICON_PLAY + '"/>';
+    liveBadge.classList.remove("live");
+    liveBadgeText.textContent = "STOPPED";
+    statusLine.innerHTML = totalBeats > 0
+      ? "停止しました。全 <b>" + totalBeats + "拍</b> 中、消えたのは <b>" + missedCount + "拍</b>でした"
+      : "再生ボタンを押すと始まります";
+  }
+
+  playBtn.addEventListener("click", function(){ isPlaying ? stop() : start(); });
+
+  $("bpmSlider").addEventListener("input", function(e){ setBpm(parseInt(e.target.value,10), true); $("bpmSlider").value = state.bpm; });
+  $("bpmInput").addEventListener("change", function(e){ setBpm(parseInt(e.target.value,10)); });
+  $("bpmMinus").addEventListener("click", function(){ setBpm(state.bpm - 1); });
+  $("bpmPlus").addEventListener("click", function(){ setBpm(state.bpm + 1); });
+
+  $("dropSlider").addEventListener("input", function(e){ setDrop(parseInt(e.target.value,10)); });
+  $("dropPresets").querySelectorAll(".chip").forEach(function(c){
+    c.addEventListener("click", function(){ setDrop(parseInt(c.dataset.drop,10)); });
+  });
+
+  $("beatsSeg").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.beatsPerBar = parseInt(b.dataset.beats,10);
+      $("beatsSeg").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x===b)); });
+      renderBarDots();
+      if (beatInBar >= state.beatsPerBar) beatInBar = 0;
+    });
+  });
+  $("streakSeg").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.maxStreak = parseInt(b.dataset.streak,10);
+      $("streakSeg").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x===b)); });
+    });
+  });
+  $("countSeg").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.countInBars = parseInt(b.dataset.count,10);
+      $("countSeg").querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed", String(x===b)); });
+    });
+  });
+
+  $("accentToggle").addEventListener("change", function(e){ state.accent = e.target.checked; });
+  $("protectToggle").addEventListener("change", function(e){ state.protectFirst = e.target.checked; });
+  $("ghostToggle").addEventListener("change", function(e){ state.ghost = e.target.checked; });
+  $("soundSelect").addEventListener("change", function(e){
+    state.sound = e.target.value;
+    ensureAudio();
+    playClick(audioCtx.currentTime + 0.02, false, state.sound);
+    setTimeout(function(){ playClick(audioCtx.currentTime + 0.02, true, state.sound); }, 180);
+  });
+  $("volSlider").addEventListener("input", function(e){
+    state.volume = parseInt(e.target.value,10)/100;
+    $("volValue").textContent = e.target.value + "%";
+  });
+
+  document.querySelectorAll(".level").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var lv = btn.dataset.level;
+      if (lv === "10"){
+        setDrop(10); state.maxStreak = 1; state.protectFirst = true; $("protectToggle").checked = true;
+        syncSeg("streakSeg","1");
+      } else if (lv === "25"){
+        setDrop(25); state.maxStreak = 2; state.protectFirst = true; $("protectToggle").checked = true;
+        syncSeg("streakSeg","2");
+      } else {
+        setDrop(50); state.maxStreak = 99; state.protectFirst = false; $("protectToggle").checked = false;
+        syncSeg("streakSeg","99");
+      }
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+  });
+  function syncSeg(id, val){
+    $(id).querySelectorAll("button").forEach(function(x){
+      x.setAttribute("aria-pressed", String(x.dataset.streak === val || x.dataset.count === val));
+    });
+  }
+
+  var taps = [];
+  $("tapBtn").addEventListener("click", function(){
+    var now = performance.now();
+    taps = taps.filter(function(t){ return now - t < 2500; });
+    taps.push(now);
+    if (taps.length >= 2){
+      var intervals = [];
+      for (var i = 1; i < taps.length; i++) intervals.push(taps[i]-taps[i-1]);
+      var avg = intervals.reduce(function(a,b){return a+b;},0)/intervals.length;
+      setBpm(Math.round(60000/avg));
+    }
+    $("tapBtn").innerHTML = taps.length < 2 ? "タップ中<br>もう一度" : "タップ中 " + taps.length + "回<br>" + state.bpm + " BPM";
+    clearTimeout($("tapBtn")._t);
+    $("tapBtn")._t = setTimeout(function(){ $("tapBtn").innerHTML = "タップで<br>テンポ合わせ"; taps = []; }, 2600);
+  });
+
+  document.addEventListener("keydown", function(e){
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+    if (e.code === "Space"){ e.preventDefault(); isPlaying ? stop() : start(); }
+    if (e.code === "ArrowRight"){ setBpm(state.bpm + 1); }
+    if (e.code === "ArrowLeft"){ setBpm(state.bpm - 1); }
+  });
+
+  renderBarDots();
+  setBpm(100);
+  setDrop(25);
+})();
+</script>
+</body>
+</html>
